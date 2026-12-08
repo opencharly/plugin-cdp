@@ -39,7 +39,8 @@ func NewProvider() pb.ProviderServer { return &provider{} }
 // (schema/cdp.cue), which the host splices onto the base and validates every
 // authored `cdp:` step's plugin_input against.
 func NewMeta() pb.PluginMetaServer {
-	return sdk.NewMeta("2026.178.0900",
+	return sdk.NewMeta(
 		[]sdk.ProvidedCapability{{Class: "verb", Word: "cdp", InputDef: "#CdpInput"}},
-		schemaFS)
+		schemaFS,
+	)
 }
