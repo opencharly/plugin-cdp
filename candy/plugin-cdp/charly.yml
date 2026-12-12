@@ -7,10 +7,7 @@ plugin-cdp:
             served OUT-OF-PROCESS over go-plugin gRPC via the charly plugin SDK
             (github.com/opencharly/sdk). charly's loader fetches this candy's repo, go-builds the
             provider binary on the HOST, and serves it via LocalTransport — so the CDP
-            WebSocket client lives HERE, out of charly's core check surface (the latest
-            external dep-shed after candy/plugin-appium, -adb, -kube, -spice, -mcp, -record;
-            charly's core no longer keeps a CDP client of its own — the former in-core copy
-            was deleted when wl externalized). Since the schema-compaction cutover an
+            WebSocket client lives HERE, out of charly's core check surface. An
             authored `cdp:` step desugars to the internal plugin/plugin_input envelope,
             and every cdp-exclusive modifier (method/tab/url/expression/selector/x/y/…)
             lives in the plugin's OWN #CdpInput (schema/cdp.cue); the verb dispatches
@@ -22,7 +19,7 @@ plugin-cdp:
             full query/action surface (status/list/url/text/html/eval/axtree/coords/raw/wait/
             screenshot/open/close/click/type) plus the SPA remote-desktop input group
             (spa-status/click/mouse/type/key/key-combo) and session (session = the host-side detached
-            CDP screencast recorder over the runner's generic background-session service, Cutover E E-3).
+            CDP screencast recorder over the runner's generic background-session service).
             The R10 consumer is a Chrome-bearing
             pod bed whose check composes this plugin (e.g. sway-browser-vnc).
         plugin:
