@@ -14,21 +14,19 @@ package params
 //     Describe channel; the host splices it onto the base (base ++ plugin) and
 //     validates every authored `cdp:` step's plugin_input against #CdpInput.
 //
-// Since the schema-compaction cutover the per-verb fields LEFT core #Op: an
-// authored `cdp: <method>` step (scalar sugar) or `cdp: {method: …, tab: …}`
-// (map form) desugars to the INTERNAL plugin/plugin_input envelope, and every
-// cdp-exclusive modifier lives HERE — the former core #CdpMethod enum is this
-// def's `method` field, and the former shared #Op `method` HTTP-method modifier
-// (which `raw` used for the CDP protocol method name) is RENAMED `http_method`
-// (the input's `method` key is the VERB method). The shared assertion matchers
-// (exit_status/stdout/stderr) and the general `timeout` stay on core #Op, read
-// off the step Op by the provider.
+// The verb's own fields are not on core #Op: an authored `cdp: <method>` step
+// (scalar sugar) or `cdp: {method: …, tab: …}` (map form) desugars to the
+// INTERNAL plugin/plugin_input envelope, and every cdp-exclusive modifier
+// lives HERE — the method enum is this def's `method` field, so the CDP
+// protocol method name is `http_method` (the input's `method` key is the VERB
+// method). The shared assertion matchers (exit_status/stdout/stderr) and the
+// general `timeout` stay on core #Op, read off the step Op by the provider.
 //
 // SELF-CONTAINED: it references NO base def, so it compiles standalone
 // (gengotypes + the load-gate compile) AND splices onto the base (base ++ plugin
 // is a def-name collision check, not a base-reference resolver).
 type CdpInput struct {
-	// method — the cdp method to dispatch (the former core #CdpMethod enum; also
+	// method — the cdp method to dispatch (also
 	// the scalar-sugar primary: `cdp: <method>`).
 	//
 	// S3: the words are rows of the `_method` table at the foot of this file, and the
@@ -80,8 +78,7 @@ type CdpInput struct {
 	Query string `yaml:"query,omitempty" json:"query,omitempty"`
 
 	// http_method — the raw CDP protocol method `raw` calls (e.g.
-	// "Page.captureScreenshot"; RENAMED from the former shared #Op `method`
-	// modifier — `method` here is the VERB method).
+	// "Page.captureScreenshot"; `method` here is the VERB method).
 	HttpMethod string `yaml:"http_method,omitempty" json:"http_method,omitempty"`
 
 	// params — the JSON params blob `raw` passes to the protocol method.
@@ -98,7 +95,7 @@ type CdpInput struct {
 
 	ArtifactNotUniform bool `yaml:"artifact_not_uniform,omitempty" json:"artifact_not_uniform,omitempty"`
 
-	// session — the DETACHED host-side recorder (Cutover E, E-3): `cdp: session` starts
+	// session — the DETACHED host-side recorder: `cdp: session` starts
 	// the plugin's OWN binary in recorder mode through the runner's generic
 	// background-session service (plugin-check's verb:session seam). The recorder
 	// re-dials the tab's CDP WebSocket (the plugin's existing browser venue),
