@@ -52,7 +52,7 @@ Then author the verb in a plan:
   `methods.go`, `browser_cdp.go`, `cdp_spa.go`, `session_method.go`,
   `recorder.go`, `params/cue_types_gen.go`, `schema/cdp.cue`,
   `cmd/serve/main.go`.
-- `charly.yml` — the root project manifest (`discover: candy`).
+- `charly.yml` — the root project manifest (`discover: candy`, `plugin:`).
 - `.github/workflows/tag-on-merge.yml` — the CalVer tag at every merge commit.
 
 ## Related
