@@ -3,8 +3,8 @@
 Standalone out-of-tree plugin repo serving the `cdp` Chrome DevTools Protocol
 check verb (`verb:cdp`). The plugin is a Go module at `candy/plugin-cdp/`
 (module path `github.com/opencharly/plugin-cdp/candy/plugin-cdp`); the root
-`charly.yml` only declares `discover: candy` so the repo is a project and its
-candy is scanned.
+`charly.yml` declares `discover: candy`, so the repo is a project and
+its candy is scanned, and in `plugin:` the plugins its documents use.
 
 Canonical files:
 
