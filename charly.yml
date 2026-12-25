@@ -1,17 +1,10 @@
-# Makes this plugin repo a PROJECT so its own candy is actually gated.
-#
-# Without a root charly.yml the repo is "project-less": charly scans NO candies at all,
-# so `charly box validate` at the repo root exits 0 on ANY manifest, including one with
-# a malformed `plugin.providers` entry. The stock candy CI step asserted nothing.
-# See opencharly/charly#459.
-#
-# Declaring discover: is the whole fix: the candy is scanned, the CUE schema gate
-# applies, and the STOCK `charly box validate` step starts working with no workflow
-# change. This file declares no entities of its own - it only tells charly where to look.
-discover:
-    - path: candy
-      recursive: true
+repo: opencharly/plugin-cdp
 
-# The plugins this project's documents use (D-PLUG-4).
-plugin:
-    plugin-candy-kind: {repo: opencharly/plugin-candy-kind, release: v2026.346.1534, digest: "sha256:b58a5f6a19f1040a0d8ddf447632dd5945abd39d81b3093999daf4acb29e522b"}
+plugin-cdp:
+    description: |-
+        The check verb `cdp`: observes a browser through its DevTools endpoint, whether it
+        answers, its open tabs, the text of a page or a picture of it, and reports what it saw,
+        which core compares with what the check expects.
+    module: github.com/opencharly/plugin-cdp
+    provide:
+        verb: {cdp: {}}
