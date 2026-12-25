@@ -3,6 +3,7 @@ package cdp
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
@@ -27,6 +28,7 @@ func site(t *testing.T) string {
 	script := map[string]string{
 		"/late":   late,
 		"/stream": `new EventSource("/events");` + late,
+		"/busy":   `for (let i = 0; i < 3; i++) new EventSource("/events?" + i)`,
 		"/again":  `(async () => { for (;;) { p.textContent = await (await fetch("/slow")).text() } })()`,
 	}
 	ended := make(chan struct{})
@@ -173,6 +175,24 @@ func TestABrowserThatDoesNotAnswerIsAResult(t *testing.T) {
 				t.Errorf("%s at %s: observed %+v, error %q; want exit status 1 and the reason", operation, address, seen, failed)
 			}
 		}
+	}
+}
+
+// TestACheckWhoseTimeIsOverSawNothing: a page that keeps three requests open is never ready. The time of the check
+// ends while the plugin waits for it, and that is an error, not a page that did not load.
+func TestACheckWhoseTimeIsOverSawNothing(t *testing.T) {
+	t.Parallel()
+	web := site(t)
+	b, err := dial(t.Context(), chromium(t, web+"/open"), 3*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer b.close()
+	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+	defer cancel()
+	out, err := text(ctx, b, web+"/busy")
+	if out, err = seen(ctx, out, err); !errors.Is(err, context.DeadlineExceeded) || out.ExitStatus != 0 || out.Stderr != "" {
+		t.Errorf("observed %+v, error %v; want no result and the end of the time", out, err)
 	}
 }
 

@@ -34,8 +34,8 @@ func observe(ctx context.Context, check *sdk.VerbCheck, in params.CdpCheck) (spe
 		if !known {
 			break
 		}
-		// Each operation takes an endpoint, and some a url: the contract refuses any other field.
-		var page spec.CdpCheckScreenshot
+		// Each operation takes an endpoint, and some a url: the schema refuses any other field.
+		var page params.CdpCheckScreenshot
 		raw, err := json.Marshal(input)
 		if err == nil {
 			err = json.Unmarshal(raw, &page)
