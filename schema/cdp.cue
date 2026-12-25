@@ -16,6 +16,10 @@ import "github.com/opencharly/spec/schema"
 	screenshot: {screenshot!: #CdpCheckScreenshot}
 }
 
+// #CdpAccess — what the verb needs of the venue the check runs in: the browser listens on a port there, which
+// core forwards to the plugin (D-SCH-10, D-VENUE-2).
+#CdpAccess: ["forward"]
+
 // The browser is named by the endpoint the stack provides for it (D-CAP-8). A `url` is loaded in a page of
 // the check's own, which is gone when the check ends (D-VERB-1).
 #CdpCheckEndpoint:   {endpoint!: schema.#Name}
