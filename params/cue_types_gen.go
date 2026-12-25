@@ -44,3 +44,7 @@ type CdpCheckScreenshot struct {
 
 	Url spec.Url `yaml:"url,omitempty" json:"url,omitempty"`
 }
+
+// #CdpAccess — what the verb needs of the venue the check runs in: the browser listens on a port there, which
+// core forwards to the plugin (D-SCH-10, D-VENUE-2).
+type CdpAccess []any /* CUE closed list */

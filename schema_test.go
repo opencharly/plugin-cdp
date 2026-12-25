@@ -24,3 +24,12 @@ func TestTheSchemaTakesOneOperation(t *testing.T) {
 		`{}`:                                     false,
 	}})
 }
+
+func TestTheVerbNeedsForwardAlone(t *testing.T) {
+	plugintest.Schema(t, map[string]map[string]bool{"#CdpAccess": {
+		`["forward"]`:         true,
+		`["forward", "exec"]`: false,
+		`["exec"]`:            false,
+		`[]`:                  false,
+	}})
+}
