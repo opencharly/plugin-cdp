@@ -1,62 +1,42 @@
-# AGENTS.md — plugin-cdp
+# plugin-cdp — agent rules
 
-Standalone out-of-tree plugin repo serving the `cdp` Chrome DevTools Protocol
-check verb (`verb:cdp`). The plugin is a Go module at `candy/plugin-cdp/`
-(module path `github.com/opencharly/plugin-cdp/candy/plugin-cdp`); the root
-`charly.yml` declares `discover: candy`, so the repo is a project and
-its candy is scanned, and in `plugin:` the plugins its documents use.
+> The org rulebook is the umbrella [`AGENTS.md`](https://github.com/opencharly/opencharly/blob/main/AGENTS.md)
+> (opencharly/opencharly). It governs this repo. This file adds the rules only this repo has; read
+> the org rulebook first. The D-numbers are rows of the umbrella's
+> [`DESIGN.md`](https://github.com/opencharly/opencharly/blob/main/DESIGN.md).
 
-Canonical files:
+## C0 for this repo
 
-- `candy/plugin-cdp/charly.yml` — the `plugin-cdp:` candy entity
-  (`plugin:` block, `plan:` checks).
-- `candy/plugin-cdp/plugin.go` / `provider.go` — the verb provider and
-  `NewProvider()`/`NewMeta()`.
-- `candy/plugin-cdp/methods.go` / `browser_cdp.go` / `cdp_spa.go` /
-  `session_method.go` / `recorder.go` — the verb's method implementations.
-- `candy/plugin-cdp/schema/cdp.cue` — the typed `#CdpInput` (single source for
-  `params/cue_types_gen.go`).
-- `.github/workflows/tag-on-merge.yml` — the CalVer tag at every merge commit.
-- `README.md` — user overview only; never agent guidance.
+- `/charly-internals:plugin` — before any change to the verb or its manifest.
+- `/charly-internals:go` — before any change to Go code or to `schema/cdp.cue`.
+- `/charly-check:check` — before a check is written or run.
 
-## Load these skills first (R0)
+## A check leaves the browser as it was
 
-- `/charly-check:cdp` — the `cdp:` verb reference. Load before changing the verb
-  surface.
-- `/charly-check:check` — the declarative check-step surface the verb is
-  authored through.
-- `/charly-internals:plugin` — the plugin authoring reference: the `plugin:`
-  block, the `verb` provider class, the per-plugin CUE-schema contract.
-- `/charly-internals:git-workflow` — before any git/PR action.
+*Enforces: C3 (D-VERB-1).* **When:** you add a call to the browser. **Do:** load a page only with the function `load` in
+`browser.go`, which opens it in a browser context of the check's own, and only read from a tab that was open before.
+**Done when:** `TestTheBrowserIsObservedAndNotChanged` passes: the site sees no cookie of the open tab, and
+afterwards the same tab is open alone.
 
-## Build / validate / test
+## A page is read when it is ready
 
-- `go build ./...` in `candy/plugin-cdp/` — compile the plugin module.
-- `go test ./...` in `candy/plugin-cdp/` — the plugin's Go tests (the CDP
-  timeout/endpoint/session seams).
-- `charly box validate` at the repo root — the structural check (the candy +
-  `plugin:` block, CUE schema).
-- The merge gate is the **org-wide** `charly/pr-validator` (required check
-  `validate / validate`, defined in `opencharly/.github`); this repo has **no**
-  per-repo candy gate.
-- The R10 consumer is a Chrome-bearing pod bed whose check composes this plugin
-  (e.g. `sway-browser-vnc`).
+*Enforces: C5 (D-LAW-5).* **When:** you change when a page is read. **Do:** wait for an event of the browser,
+never for a time. The event is `networkAlmostIdle`: the event `load` comes before the text a page fetches, and
+`networkIdle` never comes on a page that keeps a connection open. **Done when:**
+`TestTheBrowserIsObservedAndNotChanged` passes; the pages of its site get their text in different ways.
 
-## Modify this repo
+## The gate
 
-- Edit the `plugin-cdp:` candy entity, the Go source, and `schema/cdp.cue`
-  **together** — the schema is the single source for the verb's `params/` struct;
-  regenerate `params/cue_types_gen.go` from it.
-- The CDP endpoint is resolved by the generic reverse-leg (the host owns the
-  port-mapping machinery); keep the plugin free of container inspection.
+Before a push, run the commands of every class the change has, in this repository's root, on a host with
+Chromium: without it the tests of a browser are skipped, which `go test -v ./...` shows.
 
-## Landing
+| Change class | Command |
+|---|---|
+| `schema/cdp.cue` | `go test ./params -update` first: it generates `params/cue_types_gen.go` again |
+| Go code or the schema | `go vet ./...`, `golangci-lint run ./...`, `go test -race ./...` |
+| A `charly.yml` | `charly box validate` |
 
-- PR-only. Every change lands through a pull request; the org-required
-  `charly/pr-validator` validates the diff and body and arms native auto-merge on
-  PASS. Direct pushes to `main` are blocked.
-- History is `git log`: one squash commit per PR, whose message is the PR title and
-  body, at its CalVer tag.
-- The authoritative rulebook is the umbrella `AGENTS.md` in
-  `opencharly/opencharly` and `charly/AGENTS.md` in the charly repo. Do not
-  restate its rules here.
+## Where things are documented
+
+- `README.md` — what the verb does and how a check uses it.
+- `schema/cdp.cue` — the input the verb takes.

@@ -1,63 +1,60 @@
 # plugin-cdp
 
-The `cdp` Chrome DevTools Protocol check verb for OpenCharly — served
-out-of-process by this plugin (`verb:cdp`).
-
-The plugin speaks CDP over the DevTools HTTP (`/json`) and per-tab WebSocket
-surface. It resolves the deployment's CDP port `9222` to a host-reachable
-DevTools base URL via the generic reverse-leg (the host owns the podman / venue
-/ port-mapping machinery), so the CDP client lives here, out of charly's core
-check surface.
+The `cdp` check verb: observes a browser through the Chrome DevTools Protocol. It reports whether the
+browser answers, its open tabs, the text of a page or a picture of it. Core compares what it saw with what
+the check expects.
 
 ## What it provides
 
-| Capability | Surface |
+- `verb:cdp` — takes one of four operations:
+
+| Operation | What the check sees |
 |---|---|
-| `verb:cdp` | the declarative `cdp:` check step any candy or box can bake into its plan |
+| `status` | exit status 0 and the version of the browser in `stdout`, or 1 when no browser answers |
+| `tab` | the open tabs in `stdout`, one per line: the address, a tab character and the title |
+| `text` | the text that the page at `url` shows, in `stdout` |
+| `screenshot` | the size of the picture in `stdout`, such as `1280x720`: of the page at `url`, or without a `url` of the tab that is shown |
 
-## The verb
+Each takes `endpoint`, the name of the endpoint that the stack provides for the browser's DevTools. A `url` is loaded
+by the browser, so `127.0.0.1` is the place the browser runs in. A check that names no `exit_status` expects 0.
 
-An authored `cdp: <method>` step (scalar sugar) or `cdp: {method: …, tab: …}`
-(map form) desugars to the plugin input envelope; every cdp-exclusive modifier
-lives in the plugin's own `#CdpInput` (`schema/cdp.cue`).
+## Use it
 
-- **query/action** — `status`, `list`, `url`, `text`, `html`, `eval`, `axtree`,
-  `coords`, `raw`, `wait`, `screenshot`, `open`, `close`, `click`, `type`.
-- **SPA remote-desktop input** — `spa-status`, `spa-click`, `spa-mouse`,
-  `spa-type`, `spa-key`, `spa-key-combo`.
-- **session** — the host-side detached CDP screencast recorder
-  (`start`/`stop`/`status`): `Page.startScreencast` frames into an MJPEG stream
-  through the runner's generic background-session service.
-
-## How to use it
-
-Compose the plugin candy in a box or check bed's `candy:` list:
+The verb is built into charly, so a check in a candy or a deployment names only the operation:
 
 ```yaml
-- '@github.com/opencharly/plugin-cdp/candy/plugin-cdp:<tag>'
+- check: the browser answers
+  cdp: {status: {endpoint: browser}}
+  retry: {until: 30s}
+
+- check: the browser shows the dashboard
+  cdp: {tab: {endpoint: browser}}
+  stdout: {contains: "http://127.0.0.1:8080/"}
+
+- check: the dashboard greets its user
+  cdp: {text: {endpoint: browser, url: "http://127.0.0.1:8080/"}}
+  stdout: {contains: Welcome}
+
+- check: the page on the screen has the size of the screen
+  cdp: {screenshot: {endpoint: browser}}
+  stdout: {equals: "1920x1080\n"}
 ```
 
-Then author the verb in a plan:
+- A check changes no open tab. Of an open tab it sees the address, the title and the picture, not the text.
+- It loads a `url` in a page of its own, which has none of the cookies of the open tabs and is gone when the
+  check ends. So it sees a site as a visitor who is not logged in.
+- It reads the page when at most two of its requests are still open, so text that arrives after the page has
+  loaded is there. A page that keeps more than two requests open is not read, and the check ends with its time.
+- A browser that does not answer and a page that does not load are results too: `stderr` says why, and `retry`
+  waits for them.
+- To click, to type or to open a tab is not a check: write it as the command of a `run:` step.
 
-```yaml
-- check: the Chrome DevTools Protocol endpoint answers
-  cdp: status
-  stdout:
-    - contains: ok
-```
+Full reference: https://opencharly.ai/reference/plugin/github-com-opencharly-plugin-cdp/plugin-cdp/
 
-## Layout
+## OpenCharly
 
-- `candy/plugin-cdp/` — the plugin module: `plugin.go`, `provider.go`,
-  `methods.go`, `browser_cdp.go`, `cdp_spa.go`, `session_method.go`,
-  `recorder.go`, `params/cue_types_gen.go`, `schema/cdp.cue`,
-  `cmd/serve/main.go`.
-- `charly.yml` — the root project manifest (`discover: candy`, `plugin:`).
-- `.github/workflows/tag-on-merge.yml` — the CalVer tag at every merge commit.
+**The hive coding tool for you and your agents.**
 
-## Related
-
-- Owning skill: `/charly-check:cdp` — the `cdp:` verb reference.
-- `/charly-check:check` — the declarative check-step surface the verb is
-  authored through.
-- [`opencharly/charly`](https://github.com/opencharly/charly) — the charly CLI.
+- Documentation: https://opencharly.ai
+- Development happens in the [opencharly/opencharly](https://github.com/opencharly/opencharly) umbrella: its README is the development setup, its `AGENTS.md` is the rulebook.
+- Issues: file them in this repository, through the org issue form.
