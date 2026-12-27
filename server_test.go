@@ -264,3 +264,52 @@ func TestTheTabThatIsShown(t *testing.T) {
 		t.Errorf("a browser without a tab shows %q", session)
 	}
 }
+
+// TestATabThatCloses: the browser does not answer a call whose tab closes in the same moment. It says only that the
+// session ended. A call to that tab and a wait for its events end then, and a call to another tab does not.
+func TestATabThatCloses(t *testing.T) {
+	t.Parallel()
+	b, err := dial(t.Context(), chromium(t, site(t)+"/open"), 3*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer b.close()
+	open := func() (id, session string) {
+		var tab target
+		if err := b.call(t.Context(), "", "Target.createTarget", object{"url": "about:blank"}, &tab); err != nil {
+			t.Fatal(err)
+		}
+		session, err := b.attach(t.Context(), tab.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return tab.ID, session
+	}
+	const state = "document.visibilityState"
+	_, other := open()
+	for what, ask := range map[string]func(context.Context, string) error{
+		"a call": func(ctx context.Context, session string) error {
+			_, err := evaluate(ctx, b, session, state)
+			return err
+		},
+		"a wait": func(ctx context.Context, session string) error {
+			return b.wait(ctx, session, func(message) bool { return false })
+		},
+	} {
+		for round := range 40 {
+			id, session := open()
+			if err := b.call(t.Context(), "", "Target.closeTarget", object{"targetId": id}, nil); err != nil {
+				t.Fatal(err)
+			}
+			ctx, cancel := context.WithTimeout(t.Context(), 4*time.Second)
+			err := ask(ctx, session)
+			cancel()
+			if err == nil || errors.Is(err, context.DeadlineExceeded) {
+				t.Fatalf("round %d: %s of a closed tab ended with %v, want an error at once", round, what, err)
+			}
+			if _, err := evaluate(t.Context(), b, other, state); err != nil {
+				t.Fatalf("round %d: the call to the tab that is still open ended with %v", round, err)
+			}
+		}
+	}
+}

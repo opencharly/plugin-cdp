@@ -35,6 +35,15 @@ type message struct {
 	} `json:"error,omitempty"`
 }
 
+// ends says whether the message is the event that ends the session.
+func (m message) ends(session string) bool {
+	var of struct {
+		Session string `json:"sessionId"`
+	}
+	_ = json.Unmarshal(m.Params, &of) // a message of another shape names no session
+	return m.Method == "Target.detachedFromTarget" && of.Session == session
+}
+
 type target struct {
 	ID    string `json:"targetId"`
 	Type  string `json:"type"`
@@ -77,7 +86,8 @@ func dial(ctx context.Context, address string, timeout time.Duration) (*browser,
 
 func (b *browser) close() { _ = b.conn.CloseNow() }
 
-// call asks the browser for one method, in the session of a page or, without one, of the browser.
+// call asks the browser for one method, in the session of a page or, without one, of the browser. When the
+// page closes before the reply, there is none: the browser says only that the session ended.
 func (b *browser) call(ctx context.Context, session, method string, params object, result any) error {
 	b.last++
 	if err := wsjson.Write(ctx, b.conn, object{"id": b.last, "sessionId": session, "method": method, "params": params}); err != nil {
@@ -89,6 +99,8 @@ func (b *browser) call(ctx context.Context, session, method string, params objec
 			return err
 		}
 		switch {
+		case m.ends(session):
+			return fmt.Errorf("%s: the page closed", method)
 		case m.ID != b.last:
 			b.events = append(b.events, m)
 		case m.Error != nil:
@@ -101,12 +113,15 @@ func (b *browser) call(ctx context.Context, session, method string, params objec
 	}
 }
 
-// wait returns when an event of the session satisfies is.
+// wait returns when an event of the session satisfies is, or with an error when the page closes before.
 func (b *browser) wait(ctx context.Context, session string, is func(message) bool) error {
 	for {
 		for _, m := range b.events {
-			if m.SessionID == session && is(m) {
+			switch {
+			case m.SessionID == session && is(m):
 				return nil
+			case m.ends(session):
+				return errors.New("the page closed")
 			}
 		}
 		b.events = make([]message, 1)
