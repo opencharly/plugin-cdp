@@ -212,7 +212,8 @@ func TestThePluginAnswersAnErrorWhenNothingWasObserved(t *testing.T) {
 		"no such endpoint":  {"cdp", status, nil, "invalid: "},
 		"a udp endpoint":    {"cdp", status, udp, "invalid: "},
 		"another verb":      {"other", status, at(t, "127.0.0.1:9222"), "invalid: "},
-		"another operation": {"cdp", object{"open": object{}}, at(t, "127.0.0.1:9222"), "invalid: "},
+		"another operation": {"cdp", object{"open": object{}}, at(t, "127.0.0.1:9222"), "invalid: check input: #CdpCheck: "},
+		"another field":     {"cdp", object{"status": object{"endpoint": "browser", "url": "http://a/"}}, at(t, "127.0.0.1:9222"), "invalid: check input: #CdpCheck: "},
 	} {
 		if seen, failed := plugintest.Check(t.Context(), t, plugin, c.verb, c.input, c.with); !strings.HasPrefix(failed, c.want) {
 			t.Errorf("%s: observed %+v, error %q, want %q", name, seen, failed, c.want)

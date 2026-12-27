@@ -10,6 +10,7 @@ package cdp
 import (
 	"bytes"
 	"context"
+	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -23,9 +24,12 @@ import (
 	"github.com/opencharly/spec/spec"
 )
 
+//go:embed cue.mod schema
+var schema embed.FS
+
 // NewServer is the plugin's method-table server.
 func NewServer() pb.CharlyServer {
-	return sdk.NewVerbServer("github.com/opencharly/plugin-cdp", "cdp", observe)
+	return sdk.NewVerbServer("github.com/opencharly/plugin-cdp", schema, "schema", "cdp", observe)
 }
 
 func observe(ctx context.Context, check *sdk.VerbCheck, in params.CdpCheck) (spec.CheckOutput, error) {
