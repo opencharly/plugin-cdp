@@ -208,7 +208,7 @@ func TestThePluginAnswersAnErrorWhenNothingWasObserved(t *testing.T) {
 		with  object
 		want  string
 	}{
-		"no forward":        {"cdp", status, at(t, "127.0.0.1:9222"), "denied: "},
+		"no forward":        {"cdp", status, at(t, "127.0.0.1:9222"), "invalid: "},
 		"no such endpoint":  {"cdp", status, nil, "invalid: "},
 		"a udp endpoint":    {"cdp", status, udp, "invalid: "},
 		"another verb":      {"other", status, at(t, "127.0.0.1:9222"), "invalid: "},
