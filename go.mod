@@ -4,8 +4,8 @@ go 1.27.5
 
 require (
 	github.com/coder/websocket v1.8.17
-	github.com/opencharly/sdk v0.2026363.2046
-	github.com/opencharly/spec v0.2026363.2116
+	github.com/opencharly/sdk v0.2026365.814
+	github.com/opencharly/spec v0.2026365.209
 )
 
 require (
